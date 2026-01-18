@@ -53,5 +53,50 @@ This directory contains minimal reproducers for an NCCL hang that is sensitive t
       python3 02-hang-with-graph-python/test.py
     ```
 
+<<<<<<< HEAD
 - **`03-hang-with-graph-c++/`**: CUDA microbenchmark `graph_width_test.cu`
+=======
+## CUDA (no NCCL) demos
+
+- **`03-graph-can-delay-other-work/`**: Demonstrate that putting workload **B** into a CUDA Graph
+  (burst replay submission) can significantly **delay** an independent workload **A** (launched
+  from a separate host thread), even when A's first CUDA API call is not blocked.
+
+  - **Why this exists (connection to `02-hang-with-graph-python/`)**:
+    In `02`, `group0` work is replayed via CUDA Graph, while `group1` may hit NCCL first-use
+    (lazy-init) concurrently. Under small `CUDA_DEVICE_MAX_CONNECTIONS`, Graph replay can change
+    the submission/execution overlap so that `group0` occupies the limited driver/queue “progress
+    capacity” for longer, and independent work becomes delayed. If the “delayed work” is NCCL
+    `group1` lazy-init/progress (e.g., internal allocations/memsets/handshakes on NCCL streams),
+    this delay can turn into a hang (progress starvation). `03` isolates the CUDA-side effect
+    (Graph B delays independent A) without NCCL.
+
+  - **Build**:
+
+    ```bash
+    cd 03-graph-can-delay-other-work && ./build.sh
+    ```
+
+  - **Two-case commands (b/c)**:
+    - **b (connections small, graph)**:
+
+      ```bash
+      CUDA_DEVICE_MAX_CONNECTIONS=4 ./03-graph-can-delay-other-work/graph_delays_other_work --b-graph 1 \
+        --b-streams 12 --b-ops 8000 --b-bytes $((512*1024*1024)) --b-replays 40 \
+        --a-start-ms 1 --a-bytes $((1*1024*1024))
+      ```
+
+    - **c (connections small, no-graph)**:
+
+      ```bash
+      CUDA_DEVICE_MAX_CONNECTIONS=4 ./03-graph-can-delay-other-work/graph_delays_other_work --b-graph 0 \
+        --b-streams 12 --b-ops 8000 --b-bytes $((512*1024*1024)) --b-replays 40 \
+        --a-start-ms 1 --a-bytes $((1*1024*1024))
+      ```
+
+  - **Interpretation**: Compare the printed **`A start->A done`** time between `--b-graph 1` and
+    `--b-graph 0` under the same `CUDA_DEVICE_MAX_CONNECTIONS`. On GB200, `--b-graph 1` can delay
+    A by 10–100x relative to `--b-graph 0` for the same parameters, showing that Graph replay
+    changes submission/execution overlap and can push other work later.
+>>>>>>> 9f481b6 (hhh)
  

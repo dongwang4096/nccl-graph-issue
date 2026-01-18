@@ -98,5 +98,8 @@ This directory contains minimal reproducers for an NCCL hang that is sensitive t
     `--b-graph 0` under the same `CUDA_DEVICE_MAX_CONNECTIONS`. On GB200, `--b-graph 1` can delay
     A by 10–100x relative to `--b-graph 0` for the same parameters, showing that Graph replay
     changes submission/execution overlap and can push other work later.
+<<<<<<< HEAD
 >>>>>>> 9f481b6 (hhh)
  
+=======
+>>>>>>> e1683a5 (hhh)

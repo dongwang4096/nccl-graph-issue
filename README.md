@@ -53,11 +53,6 @@ This directory contains minimal reproducers for an NCCL hang that is sensitive t
       python3 02-hang-with-graph-python/test.py
     ```
 
-<<<<<<< HEAD
-- **`03-hang-with-graph-c++/`**: CUDA microbenchmark `graph_width_test.cu`
-=======
-## CUDA (no NCCL) demos
-
 - **`03-graph-can-delay-other-work/`**: Demonstrate that putting workload **B** into a CUDA Graph
   (burst replay submission) can significantly **delay** an independent workload **A** (launched
   from a separate host thread), even when A's first CUDA API call is not blocked.
@@ -98,3 +93,27 @@ This directory contains minimal reproducers for an NCCL hang that is sensitive t
     `--b-graph 0` under the same `CUDA_DEVICE_MAX_CONNECTIONS`. On GB200, `--b-graph 1` can delay
     A by 10–100x relative to `--b-graph 0` for the same parameters, showing that Graph replay
     changes submission/execution overlap and can push other work later.
+
+
+- **`04-hang-with-graph-cpp-mpi/`**: C++/CUDA + NCCL + MPI repro (similar shape to `02`)
+  - **Build**:
+
+    ```bash
+    cd 04-hang-with-graph-cpp-mpi && ./build.sh
+    ```
+
+  - **Run (2 ranks via MPI)**:
+
+    ```bash
+    CUDA_VISIBLE_DEVICES=0,1 CUDA_DEVICE_MAX_CONNECTIONS=4 USE_CUDAGRAPH=0 NCCL_DEBUG=INFO \
+      mpirun --allow-run-as-root -np 2 ./04-hang-with-graph-cpp-mpi/repro
+    ```
+
+
+    ```bash
+    CUDA_VISIBLE_DEVICES=0,1 CUDA_DEVICE_MAX_CONNECTIONS=4 USE_CUDAGRAPH=1 NCCL_DEBUG=INFO \
+      mpirun --allow-run-as-root -np 2 ./04-hang-with-graph-cpp-mpi/repro
+    ```
+
+  - **Note**: Unlike the Python repros (`01`/`02`), we have **not** been able to reliably reproduce
+    a Graph-only hang in this C++/MPI version so far.
